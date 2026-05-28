@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>
+        Host Dashboard
+    </title>
+
+    <link
+        rel="stylesheet"
+        href="style.css"
+    >
+
+</head>
+
+<body>
+
+    <h1>
+        Host Dashboard
+    </h1>
+
+    <div class="container">
+
+        <!-- WEBCAM -->
+
+        <div class="video-box">
+
+            <h2>
+                Received Webcam
+            </h2>
+
+            <p id="webcamStatus">
+                Waiting for webcam stream...
+            </p>
+
+            <video
+                id="webcamHostVideo"
+                autoplay
+                playsinline
+                muted>
+            </video>
+
+        </div>
+
+        <!-- SCREEN -->
+
+        <div class="video-box">
+
+            <h2>
+                Received Screen
+            </h2>
+
+            <p id="screenStatus">
+                Waiting for screen stream...
+            </p>
+
+            <video
+                id="screenHostVideo"
+                autoplay
+                playsinline
+                muted>
+            </video>
+
+        </div>
+
+    </div>
+
+    <script src="host.js"></script>
+
+</body>
+
+</html>

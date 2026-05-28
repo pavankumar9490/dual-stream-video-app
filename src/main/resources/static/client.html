@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>
+        Client Interface
+    </title>
+
+    <link
+        rel="stylesheet"
+        href="style.css"
+    >
+
+</head>
+
+<body>
+
+    <h1>
+        Client Interface
+    </h1>
+
+    <button id="startBtn">
+        Start Streaming
+    </button>
+
+    <div class="container">
+
+        <!-- WEBCAM -->
+
+        <div class="video-box">
+
+            <h2>
+                Webcam
+            </h2>
+
+            <canvas
+                id="webcamCanvas">
+            </canvas>
+
+        </div>
+
+        <!-- SCREEN -->
+
+        <div class="video-box">
+
+            <h2>
+                Screen Share
+            </h2>
+
+            <canvas
+                id="screenCanvas">
+            </canvas>
+
+        </div>
+
+    </div>
+
+    <!-- HIDDEN SOURCE VIDEOS -->
+
+    <video
+        id="webcamSource"
+        autoplay
+        muted
+        playsinline
+        style="display:none;">
+    </video>
+
+    <video
+        id="screenSource"
+        autoplay
+        muted
+        playsinline
+        style="display:none;">
+    </video>
+
+    <script src="client.js"></script>
+
+</body>
+
+</html>
