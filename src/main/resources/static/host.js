@@ -2,7 +2,9 @@ const socket =
 new WebSocket("ws://localhost:9090/signal");
 
 /*
-    HOST VIDEOS
+====================================
+VIDEOS
+====================================
 */
 
 const webcamVideo =
@@ -12,7 +14,9 @@ const screenVideo =
 document.getElementById("screenHostVideo");
 
 /*
-    STATUS TEXT
+====================================
+STATUS
+====================================
 */
 
 const webcamStatus =
@@ -22,45 +26,53 @@ const screenStatus =
 document.getElementById("screenStatus");
 
 /*
-    PEERS
+====================================
+PEERS
+====================================
 */
 
 let webcamPeer;
 let screenPeer;
 
 /*
-    SOCKET CONNECT
+====================================
+SOCKET CONNECT
+====================================
 */
 
 socket.onopen = () => {
 
     console.log("Host Connected");
-
-    webcamStatus.innerText =
-    "Waiting for webcam stream...";
-
-    screenStatus.innerText =
-    "Waiting for screen stream...";
 };
 
 /*
-    SOCKET MESSAGE
+====================================
+SOCKET MESSAGE
+====================================
 */
 
-socket.onmessage = async (event) => {
+socket.onmessage =
+async (event) => {
 
     const data =
     JSON.parse(event.data);
 
-    console.log("Host Received:", data);
+    console.log("HOST RECEIVED:", data);
 
     /*
-        =========================
-        WEBCAM OFFER
-        =========================
+    ====================================
+    WEBCAM OFFER
+    ====================================
     */
 
-    if (data.type === "webcam-offer") {
+    if (
+        data.type ===
+        "webcam-offer"
+    ) {
+
+        console.log(
+            "WEBCAM OFFER RECEIVED"
+        );
 
         webcamPeer =
         new RTCPeerConnection({
@@ -74,22 +86,39 @@ socket.onmessage = async (event) => {
         });
 
         /*
-            RECEIVE TRACK
+        ====================================
+        RECEIVE WEBCAM
+        ====================================
         */
 
-        webcamPeer.ontrack = (event) => {
+        webcamPeer.ontrack =
+        async (event) => {
 
-            console.log("Webcam Track Received");
+            console.log(
+                "WEBCAM TRACK RECEIVED"
+            );
 
             webcamVideo.srcObject =
             event.streams[0];
+
+            webcamVideo.onloadedmetadata =
+            async () => {
+
+                await webcamVideo.play();
+
+                console.log(
+                    "WEBCAM PLAYING"
+                );
+            };
 
             webcamStatus.innerText =
             "Receiving Webcam Feed";
         };
 
         /*
-            SEND ICE
+        ====================================
+        ICE
+        ====================================
         */
 
         webcamPeer.onicecandidate =
@@ -99,7 +128,8 @@ socket.onmessage = async (event) => {
 
                 socket.send(JSON.stringify({
 
-                    type: "webcam-candidate",
+                    type:
+                    "webcam-candidate",
 
                     candidate:
                     event.candidate
@@ -108,10 +138,13 @@ socket.onmessage = async (event) => {
         };
 
         /*
-            REMOTE DESCRIPTION
+        ====================================
+        SET REMOTE
+        ====================================
         */
 
-        await webcamPeer.setRemoteDescription(
+        await webcamPeer
+        .setRemoteDescription(
 
             new RTCSessionDescription(
                 data.offer
@@ -119,30 +152,44 @@ socket.onmessage = async (event) => {
         );
 
         /*
-            CREATE ANSWER
+        ====================================
+        ANSWER
+        ====================================
         */
 
         const answer =
-        await webcamPeer.createAnswer();
+        await webcamPeer
+        .createAnswer();
 
         await webcamPeer
-        .setLocalDescription(answer);
+        .setLocalDescription(
+            answer
+        );
 
         socket.send(JSON.stringify({
 
-            type: "webcam-answer",
+            type:
+            "webcam-answer",
 
-            answer: answer
+            answer:
+            answer
         }));
     }
 
     /*
-        =========================
-        SCREEN OFFER
-        =========================
+    ====================================
+    SCREEN OFFER
+    ====================================
     */
 
-    if (data.type === "screen-offer") {
+    if (
+        data.type ===
+        "screen-offer"
+    ) {
+
+        console.log(
+            "SCREEN OFFER RECEIVED"
+        );
 
         screenPeer =
         new RTCPeerConnection({
@@ -156,28 +203,39 @@ socket.onmessage = async (event) => {
         });
 
         /*
-            RECEIVE SCREEN TRACK
+        ====================================
+        RECEIVE SCREEN
+        ====================================
         */
 
-        screenPeer.ontrack = (event) => {
+        screenPeer.ontrack =
+        async (event) => {
 
-            console.log("Screen Track Received");
+            console.log(
+                "SCREEN TRACK RECEIVED"
+            );
 
             screenVideo.srcObject =
             event.streams[0];
 
+            screenVideo.onloadedmetadata =
+            async () => {
+
+                await screenVideo.play();
+
+                console.log(
+                    "SCREEN PLAYING"
+                );
+            };
+
             screenStatus.innerText =
             "Receiving Screen Feed";
-
-            /*
-                IMPORTANT
-            */
-
-            screenVideo.play();
         };
 
         /*
-            SEND ICE
+        ====================================
+        ICE
+        ====================================
         */
 
         screenPeer.onicecandidate =
@@ -187,7 +245,8 @@ socket.onmessage = async (event) => {
 
                 socket.send(JSON.stringify({
 
-                    type: "screen-candidate",
+                    type:
+                    "screen-candidate",
 
                     candidate:
                     event.candidate
@@ -196,10 +255,13 @@ socket.onmessage = async (event) => {
         };
 
         /*
-            SET OFFER
+        ====================================
+        SET REMOTE
+        ====================================
         */
 
-        await screenPeer.setRemoteDescription(
+        await screenPeer
+        .setRemoteDescription(
 
             new RTCSessionDescription(
                 data.offer
@@ -207,36 +269,45 @@ socket.onmessage = async (event) => {
         );
 
         /*
-            CREATE ANSWER
+        ====================================
+        ANSWER
+        ====================================
         */
 
         const answer =
-        await screenPeer.createAnswer();
+        await screenPeer
+        .createAnswer();
 
         await screenPeer
-        .setLocalDescription(answer);
+        .setLocalDescription(
+            answer
+        );
 
         socket.send(JSON.stringify({
 
-            type: "screen-answer",
+            type:
+            "screen-answer",
 
-            answer: answer
+            answer:
+            answer
         }));
     }
 
     /*
-        =========================
-        WEBCAM ICE
-        =========================
+    ====================================
+    WEBCAM ICE
+    ====================================
     */
 
     if (
-        data.type === "webcam-candidate"
+        data.type ===
+        "webcam-candidate"
         &&
         webcamPeer
     ) {
 
-        await webcamPeer.addIceCandidate(
+        await webcamPeer
+        .addIceCandidate(
 
             new RTCIceCandidate(
                 data.candidate
@@ -245,18 +316,20 @@ socket.onmessage = async (event) => {
     }
 
     /*
-        =========================
-        SCREEN ICE
-        =========================
+    ====================================
+    SCREEN ICE
+    ====================================
     */
 
     if (
-        data.type === "screen-candidate"
+        data.type ===
+        "screen-candidate"
         &&
         screenPeer
     ) {
 
-        await screenPeer.addIceCandidate(
+        await screenPeer
+        .addIceCandidate(
 
             new RTCIceCandidate(
                 data.candidate

@@ -24,6 +24,14 @@
         Start Streaming
     </button>
 
+    <button id="stopBtn">
+        Stop Streaming
+    </button>
+
+    <p id="status">
+        Waiting to start...
+    </p>
+
     <div class="container">
 
         <!-- WEBCAM -->
@@ -59,7 +67,7 @@
     <!-- HIDDEN SOURCE VIDEOS -->
 
     <video
-        id="webcamSource"
+        id="webcamVideo"
         autoplay
         muted
         playsinline
@@ -67,7 +75,7 @@
     </video>
 
     <video
-        id="screenSource"
+        id="screenVideo"
         autoplay
         muted
         playsinline

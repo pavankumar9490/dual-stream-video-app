@@ -1,43 +1,169 @@
-// ========================================
-// CLIENT JAVASCRIPT
-// ========================================
-
 const socket =
-new WebSocket(
-    "ws://localhost:9090/signal"
-);
+new WebSocket("ws://localhost:9090/signal");
 
 /*
-========================================
+====================================
 VIDEOS
-========================================
+====================================
 */
 
 const webcamVideo =
-document.getElementById(
-    "webcamVideo"
-);
+document.getElementById("webcamVideo");
 
 const screenVideo =
+document.getElementById("screenVideo");
+
+const webcamTimestamp =
 document.getElementById(
-    "screenVideo"
+    "webcamTimestamp"
+);
+
+const screenTimestamp =
+document.getElementById(
+    "screenTimestamp"
 );
 
 /*
-========================================
-SOURCE VIDEOS
-========================================
+====================================
+BUTTONS
+====================================
 */
 
-const webcamSourceVideo =
-document.getElementById(
-    "webcamSource"
-);
+
+const startBtn =
+document.getElementById("startBtn");
+
+const stopBtn =
+document.getElementById("stopBtn");
 
 /*
-========================================
-CANVAS
-========================================
+====================================
+STATUS
+====================================
+*/
+
+const status =
+document.getElementById("status");
+
+/*
+====================================
+STREAMS
+====================================
+*/
+
+let webcamStream;
+let screenStream;
+
+/*
+====================================
+PEERS
+====================================
+*/
+
+let webcamPeer;
+let screenPeer;
+
+/*
+====================================
+SOCKET CONNECT
+====================================
+*/
+
+socket.onopen = () => {
+
+    console.log("Socket Connected");
+    startTimestamps();
+};
+
+/*
+====================================
+START STREAMING
+====================================
+*/
+function startTimestamps() {
+
+    setInterval(() => {
+
+        const now =
+        new Date();
+
+        const time =
+        now.toLocaleString();
+
+        webcamTimestamp.innerText =
+        time;
+
+        screenTimestamp.innerText =
+        time;
+
+    }, 1000);
+}
+
+startBtn.onclick =
+async () => {
+
+    try {
+
+        /*
+        ====================================
+        GET WEBCAM
+        ====================================
+        */
+
+        webcamStream =
+        await navigator.mediaDevices
+        .getUserMedia({
+
+            video: true,
+            audio: false
+        });
+
+        webcamVideo.srcObject =
+        webcamStream;
+
+        webcamVideo.muted = true;
+
+        await webcamVideo.play();
+
+        /*
+        ====================================
+        GET SCREEN
+        ====================================
+        */
+
+        screenStream =
+        await navigator.mediaDevices
+        .getDisplayMedia({
+
+            video: true,
+            audio: false
+        });
+
+        screenVideo.srcObject =
+        screenStream;
+
+        await screenVideo.play();
+
+        /*
+        ====================================
+        CREATE WEBCAM PEER
+        ====================================
+        */
+
+        webcamPeer =
+        new RTCPeerConnection({
+
+            iceServers: [
+                {
+                    urls:
+                    "stun:stun.l.google.com:19302"
+                }
+            ]
+        });
+        /*
+====================================
+WEBCAM CANVAS
+====================================
 */
 
 const webcamCanvas =
@@ -48,89 +174,336 @@ document.getElementById(
 const webcamCtx =
 webcamCanvas.getContext("2d");
 
-/*
-========================================
-STATUS
-========================================
-*/
+webcamCanvas.width = 650;
+webcamCanvas.height = 420;
 
-const statusText =
-document.getElementById(
-    "status"
-);
+function drawWebcam() {
 
-/*
-========================================
-BUTTONS
-========================================
-*/
-
-const startBtn =
-document.getElementById(
-    "startBtn"
-);
-
-const stopBtn =
-document.getElementById(
-    "stopBtn"
-);
-
-/*
-========================================
-PEERS
-========================================
-*/
-
-let webcamPeer;
-let screenPeer;
-
-/*
-========================================
-STREAMS
-========================================
-*/
-
-let webcamStream;
-let screenStream;
-
-let webcamProcessedStream;
-
-/*
-========================================
-SOCKET CONNECT
-========================================
-*/
-
-socket.onopen = () => {
-
-    console.log(
-        "Client Connected"
+    webcamCtx.drawImage(
+        webcamVideo,
+        0,
+        0,
+        650,
+        420
     );
 
-    statusText.innerHTML =
-    "Connected";
+    /*
+    TIMESTAMP
+    */
+
+    webcamCtx.fillStyle =
+    "rgba(0,0,0,0.7)";
+
+    webcamCtx.fillRect(
+        10,
+        10,
+        220,
+        50
+    );
+
+    webcamCtx.fillStyle =
+    "white";
+
+    webcamCtx.font =
+    "bold 28px Arial";
+
+    webcamCtx.fillText(
+
+        new Date()
+        .toLocaleTimeString(),
+
+        20,
+        45
+    );
+
+    requestAnimationFrame(
+        drawWebcam
+    );
+}
+
+drawWebcam();
+
+/*
+====================================
+SEND CANVAS STREAM
+====================================
+*/
+
+const webcamCanvasStream =
+webcamCanvas.captureStream(30);
+
+webcamCanvasStream
+.getTracks()
+.forEach(track => {
+
+    webcamPeer.addTrack(
+        track,
+        webcamCanvasStream
+    );
+});
+
+        /*
+        ====================================
+        WEBCAM ICE
+        ====================================
+        */
+
+        webcamPeer.onicecandidate =
+        (event) => {
+
+            if (event.candidate) {
+
+                socket.send(JSON.stringify({
+
+                    type:
+                    "webcam-candidate",
+
+                    candidate:
+                    event.candidate
+                }));
+            }
+        };
+
+        /*
+        ====================================
+        CREATE SCREEN PEER
+        ====================================
+        */
+
+        screenPeer =
+        new RTCPeerConnection({
+
+            iceServers: [
+                {
+                    urls:
+                    "stun:stun.l.google.com:19302"
+                }
+            ]
+        });
+
+        /*
+====================================
+SCREEN CANVAS
+====================================
+*/
+
+const screenCanvas =
+document.getElementById(
+    "screenCanvas"
+);
+
+const screenCtx =
+screenCanvas.getContext("2d");
+
+screenCanvas.width = 650;
+screenCanvas.height = 420;
+
+function drawScreen() {
+
+    screenCtx.drawImage(
+        screenVideo,
+        0,
+        0,
+        650,
+        420
+    );
+
+    /*
+    TIMESTAMP
+    */
+
+    screenCtx.fillStyle =
+    "rgba(0,0,0,0.7)";
+
+    screenCtx.fillRect(
+        10,
+        10,
+        220,
+        50
+    );
+
+    screenCtx.fillStyle =
+    "white";
+
+    screenCtx.font =
+    "bold 28px Arial";
+
+    screenCtx.fillText(
+
+        new Date()
+        .toLocaleTimeString(),
+
+        20,
+        45
+    );
+
+    requestAnimationFrame(
+        drawScreen
+    );
+}
+
+drawScreen();
+
+/*
+====================================
+SEND SCREEN CANVAS STREAM
+====================================
+*/
+
+const screenCanvasStream =
+screenCanvas.captureStream(30);
+
+screenCanvasStream
+.getTracks()
+.forEach(track => {
+
+    screenPeer.addTrack(
+        track,
+        screenCanvasStream
+    );
+});
+        /*
+        ====================================
+        SCREEN ICE
+        ====================================
+        */
+
+        screenPeer.onicecandidate =
+        (event) => {
+
+            if (event.candidate) {
+
+                socket.send(JSON.stringify({
+
+                    type:
+                    "screen-candidate",
+
+                    candidate:
+                    event.candidate
+                }));
+            }
+        };
+
+        /*
+        ====================================
+        CREATE WEBCAM OFFER
+        ====================================
+        */
+
+        const webcamOffer =
+        await webcamPeer.createOffer();
+
+        await webcamPeer
+        .setLocalDescription(
+            webcamOffer
+        );
+
+        socket.send(JSON.stringify({
+
+            type:
+            "webcam-offer",
+
+            offer:
+            webcamOffer
+        }));
+
+        /*
+        ====================================
+        CREATE SCREEN OFFER
+        ====================================
+        */
+
+        const screenOffer =
+        await screenPeer.createOffer();
+
+        await screenPeer
+        .setLocalDescription(
+            screenOffer
+        );
+
+        socket.send(JSON.stringify({
+
+            type:
+            "screen-offer",
+
+            offer:
+            screenOffer
+        }));
+
+        status.innerText =
+        "Streaming Active";
+
+    } catch (error) {
+
+        console.log(error);
+
+        alert(
+            "Streaming Error: "
+            + error.message
+        );
+    }
 };
 
 /*
-========================================
-SOCKET MESSAGE
-========================================
+====================================
+STOP STREAMING
+====================================
 */
 
-socket.onmessage = async (event) => {
+stopBtn.onclick = () => {
+
+    if (webcamStream) {
+
+        webcamStream
+        .getTracks()
+        .forEach(track => track.stop());
+    }
+
+    if (screenStream) {
+
+        screenStream
+        .getTracks()
+        .forEach(track => track.stop());
+    }
+
+    if (webcamPeer) {
+
+        webcamPeer.close();
+    }
+
+    if (screenPeer) {
+
+        screenPeer.close();
+    }
+
+    webcamVideo.srcObject = null;
+    screenVideo.srcObject = null;
+
+    status.innerText =
+    "Streaming Stopped";
+};
+
+/*
+====================================
+SOCKET MESSAGE
+====================================
+*/
+
+socket.onmessage =
+async (event) => {
 
     const data =
     JSON.parse(event.data);
 
     console.log(
-        "Client Received:",
-        data.type
+        "CLIENT RECEIVED:",
+        data
     );
 
     /*
-    ========================================
+    ====================================
     WEBCAM ANSWER
-    ========================================
+    ====================================
     */
 
     if (
@@ -148,9 +521,9 @@ socket.onmessage = async (event) => {
     }
 
     /*
-    ========================================
+    ====================================
     SCREEN ANSWER
-    ========================================
+    ====================================
     */
 
     if (
@@ -168,474 +541,46 @@ socket.onmessage = async (event) => {
     }
 
     /*
-    ========================================
+    ====================================
     WEBCAM ICE
-    ========================================
+    ====================================
     */
 
     if (
         data.type ===
         "webcam-candidate"
+        &&
+        webcamPeer
     ) {
 
-        if (webcamPeer) {
+        await webcamPeer
+        .addIceCandidate(
 
-            await webcamPeer
-            .addIceCandidate(
-
-                new RTCIceCandidate(
-                    data.candidate
-                )
-            );
-        }
+            new RTCIceCandidate(
+                data.candidate
+            )
+        );
     }
 
     /*
-    ========================================
+    ====================================
     SCREEN ICE
-    ========================================
+    ====================================
     */
 
     if (
         data.type ===
         "screen-candidate"
+        &&
+        screenPeer
     ) {
 
-        if (screenPeer) {
+        await screenPeer
+        .addIceCandidate(
 
-            await screenPeer
-            .addIceCandidate(
-
-                new RTCIceCandidate(
-                    data.candidate
-                )
-            );
-        }
+            new RTCIceCandidate(
+                data.candidate
+            )
+        );
     }
 };
-
-/*
-========================================
-START STREAMING
-========================================
-*/
-
-startBtn.addEventListener(
-    "click",
-
-    async () => {
-
-        try {
-
-            statusText.innerHTML =
-            "Starting Streams...";
-
-            /*
-            ========================================
-            WEBCAM STREAM
-            ========================================
-            */
-
-            webcamStream =
-            await navigator
-            .mediaDevices
-            .getUserMedia({
-
-                video: true,
-                audio: false
-            });
-
-            /*
-            ========================================
-            SOURCE VIDEO
-            ========================================
-            */
-
-            webcamSourceVideo.srcObject =
-            webcamStream;
-
-            await webcamSourceVideo.play();
-
-            /*
-            ========================================
-            CANVAS SIZE
-            ========================================
-            */
-
-            webcamCanvas.width = 1280;
-            webcamCanvas.height = 720;
-
-            /*
-            ========================================
-            DRAW WEBCAM + TIMESTAMP
-            ========================================
-            */
-
-            setInterval(() => {
-
-                webcamCtx.drawImage(
-
-                    webcamSourceVideo,
-
-                    0,
-                    0,
-
-                    webcamCanvas.width,
-                    webcamCanvas.height
-                );
-
-                /*
-                ========================================
-                TIMESTAMP BACKGROUND
-                ========================================
-                */
-
-                webcamCtx.fillStyle =
-                "rgba(0,0,0,0.6)";
-
-                webcamCtx.fillRect(
-                    20,
-                    20,
-                    260,
-                    70
-                );
-
-                /*
-                ========================================
-                TIMESTAMP TEXT
-                ========================================
-                */
-
-                webcamCtx.fillStyle =
-                "red";
-
-                webcamCtx.font =
-                "bold 42px Arial";
-
-                webcamCtx.fillText(
-
-                    new Date()
-                    .toLocaleTimeString(),
-
-                    35,
-                    68
-                );
-
-            }, 33);
-
-            /*
-            ========================================
-            CAPTURE CANVAS STREAM
-            ========================================
-            */
-
-            webcamProcessedStream =
-            webcamCanvas
-            .captureStream(30);
-
-            /*
-            ========================================
-            SHOW IN CLIENT VIDEO
-            ========================================
-            */
-
-            webcamVideo.srcObject =
-            webcamProcessedStream;
-
-            /*
-            ========================================
-            WEBCAM PEER
-            ========================================
-            */
-
-            webcamPeer =
-            new RTCPeerConnection({
-
-                iceServers: [
-                    {
-                        urls:
-                        "stun:stun.l.google.com:19302"
-                    }
-                ]
-            });
-
-            /*
-            ========================================
-            ADD TRACKS
-            ========================================
-            */
-
-            webcamProcessedStream
-            .getTracks()
-            .forEach(track => {
-
-                webcamPeer.addTrack(
-                    track,
-                    webcamProcessedStream
-                );
-            });
-
-            /*
-            ========================================
-            ICE
-            ========================================
-            */
-
-            webcamPeer.onicecandidate =
-            (event) => {
-
-                if (
-                    event.candidate
-                ) {
-
-                    socket.send(
-                        JSON.stringify({
-
-                            type:
-                            "webcam-candidate",
-
-                            candidate:
-                            event.candidate
-                        })
-                    );
-                }
-            };
-
-            /*
-            ========================================
-            OFFER
-            ========================================
-            */
-
-            const webcamOffer =
-            await webcamPeer
-            .createOffer();
-
-            await webcamPeer
-            .setLocalDescription(
-                webcamOffer
-            );
-
-            socket.send(
-                JSON.stringify({
-
-                    type:
-                    "webcam-offer",
-
-                    offer:
-                    webcamOffer
-                })
-            );
-
-            /*
-            ========================================
-            SCREEN SHARE
-            ========================================
-            */
-
-            screenStream =
-            await navigator
-            .mediaDevices
-            .getDisplayMedia({
-
-                video: {
-                    cursor: "always"
-                },
-
-                audio: false
-            });
-
-            /*
-            ========================================
-            SHOW IN CLIENT
-            ========================================
-            */
-
-            screenVideo.srcObject =
-            screenStream;
-
-            /*
-            ========================================
-            SCREEN PEER
-            ========================================
-            */
-
-            screenPeer =
-            new RTCPeerConnection({
-
-                iceServers: [
-                    {
-                        urls:
-                        "stun:stun.l.google.com:19302"
-                    }
-                ]
-            });
-
-            /*
-            ========================================
-            ADD SCREEN TRACKS
-            ========================================
-            */
-
-            screenStream
-            .getTracks()
-            .forEach(track => {
-
-                screenPeer.addTrack(
-                    track,
-                    screenStream
-                );
-            });
-
-            /*
-            ========================================
-            SCREEN ICE
-            ========================================
-            */
-
-            screenPeer.onicecandidate =
-            (event) => {
-
-                if (
-                    event.candidate
-                ) {
-
-                    socket.send(
-                        JSON.stringify({
-
-                            type:
-                            "screen-candidate",
-
-                            candidate:
-                            event.candidate
-                        })
-                    );
-                }
-            };
-
-            /*
-            ========================================
-            SCREEN OFFER
-            ========================================
-            */
-
-            const screenOffer =
-            await screenPeer
-            .createOffer();
-
-            await screenPeer
-            .setLocalDescription(
-                screenOffer
-            );
-
-            socket.send(
-                JSON.stringify({
-
-                    type:
-                    "screen-offer",
-
-                    offer:
-                    screenOffer
-                })
-            );
-
-            /*
-            ========================================
-            STATUS
-            ========================================
-            */
-
-            statusText.innerHTML =
-            "Streaming Active";
-
-        } catch (error) {
-
-            console.log(error);
-
-            statusText.innerHTML =
-            "Streaming Failed";
-        }
-    }
-);
-
-/*
-========================================
-STOP STREAMING
-========================================
-*/
-
-stopBtn.addEventListener(
-    "click",
-
-    () => {
-
-        /*
-        ========================================
-        STOP WEBCAM
-        ========================================
-        */
-
-        if (webcamStream) {
-
-            webcamStream
-            .getTracks()
-            .forEach(track => {
-
-                track.stop();
-            });
-        }
-
-        /*
-        ========================================
-        STOP SCREEN
-        ========================================
-        */
-
-        if (screenStream) {
-
-            screenStream
-            .getTracks()
-            .forEach(track => {
-
-                track.stop();
-            });
-        }
-
-        /*
-        ========================================
-        CLOSE PEERS
-        ========================================
-        */
-
-        if (webcamPeer) {
-
-            webcamPeer.close();
-        }
-
-        if (screenPeer) {
-
-            screenPeer.close();
-        }
-
-        /*
-        ========================================
-        CLEAR VIDEOS
-        ========================================
-        */
-
-        webcamVideo.srcObject =
-        null;
-
-        screenVideo.srcObject =
-        null;
-
-        /*
-        ========================================
-        STATUS
-        ========================================
-        */
-
-        statusText.innerHTML =
-        "Streaming Stopped";
-    }
-);
